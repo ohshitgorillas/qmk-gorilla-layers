@@ -1,0 +1,14 @@
+{
+    "module_name": "Gorilla Layers",
+    "maintainer": "ohshitgorillas",
+    "license": "MIT",
+    "url": "https://github.com/ohshitgorillas/qmk-gorilla-layers",
+    "keycodes": [
+        {
+            "key": "GORILLA_LOCK",
+            "aliases": [
+                "GL_LOCK"
+            ]
+        }
+    ]
+}
