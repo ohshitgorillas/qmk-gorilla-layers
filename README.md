@@ -1,9 +1,9 @@
 # QMK Gorilla Layers
 
-Lock a layer on in QMK, and its key flips back to the base layer while you hold it.
+Lock a layer on in QMK, and its key flips back to the base layer, or a layer you pick, while you hold it.
 
 - **Tap `GL_LOCK`, then tap a layer's key** (an `MO()` key) and the layer stays on.
-- **Hold the locked layer's key** and the layer goes off until you let go: the base layer for as long as you hold it.
+- **Hold the locked layer's key** and the layer goes off until you let go, showing the base layer, or a layer you pick, for as long as you hold it.
 - **Tap `GL_LOCK` again** to unlock.
 
 Say Lower has the number row on your home row, with 4 on H. Tap `GL_LOCK` and then Lower, and H types 4 until you unlock. Hold Lower while Lower is locked, and H types h. So `GL_LOCK`, Lower, H, Lower+H types `4h`.
@@ -46,6 +46,14 @@ By default `GL_LOCK` can lock any layer. To choose, define `is_gorilla_lockable(
 
 bool is_gorilla_lockable(uint8_t layer) {
     return layer == LOWER || layer == RAISE;
+}
+```
+
+To show a layer of your choice while the locked layer's key is held, define `gorilla_held_layer()`. It gets the locked layer and returns the layer to show, or `GL_NO_LAYER` for the default:
+
+```c
+uint8_t gorilla_held_layer(uint8_t layer) {
+    return layer == LOWER ? RAISE : GL_NO_LAYER;
 }
 ```
 

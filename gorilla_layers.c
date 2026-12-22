@@ -2,27 +2,32 @@
  *
  * Tap GL_LOCK, then tap a layer's MO() key: the layer stays on. While it is
  * locked its key works the other way round: hold it and the layer goes off,
- * showing the layers beneath, until you let go. Tap GL_LOCK again to unlock.
+ * showing the layers beneath or the one the keymap picks, until you let go. Tap GL_LOCK again to unlock.
  */
 
 #include "gorilla_layers.h"
 
 ASSERT_COMMUNITY_MODULES_MIN_API_VERSION(1, 0, 0);
 
-#define NO_LAYER 0xFF
-
-static bool    armed  = false;     // GL_LOCK tapped: the next lockable MO() key locks
-static uint8_t locked = NO_LAYER;  // the locked layer
-static uint8_t taken  = NO_LAYER;  // an MO() key down whose release is this module's
+static bool    armed  = false;        // GL_LOCK tapped: the next lockable MO() key locks
+static uint8_t locked = GL_NO_LAYER;  // the locked layer
+static uint8_t taken  = GL_NO_LAYER;  // an MO() key down whose release is this module's
+static uint8_t shown  = GL_NO_LAYER;  // the layer turned on while the locked layer's key is held
 
 // Every layer can be locked unless the keymap says otherwise
 __attribute__((weak)) bool is_gorilla_lockable(uint8_t layer) {
     return true;
 }
 
+// No layer is turned on while the locked layer's key is held, unless the
+// keymap says otherwise
+__attribute__((weak)) uint8_t gorilla_held_layer(uint8_t layer) {
+    return GL_NO_LAYER;
+}
+
 static void unlock(void) {
     layer_off(locked);
-    locked = NO_LAYER;
+    locked = GL_NO_LAYER;
 }
 
 bool process_record_gorilla_layers(uint16_t keycode, keyrecord_t *record) {
@@ -34,13 +39,13 @@ bool process_record_gorilla_layers(uint16_t keycode, keyrecord_t *record) {
 
     // something else turned the locked layer off (TO(), layer_clear()): the
     // lock is gone. While its key is held the layer is off on purpose.
-    if (locked != NO_LAYER && taken != locked && !layer_state_is(locked)) {
-        locked = NO_LAYER;
+    if (locked != GL_NO_LAYER && taken != locked && !layer_state_is(locked)) {
+        locked = GL_NO_LAYER;
     }
 
     if (keycode == GORILLA_LOCK) {
         if (pressed) {
-            if (locked != NO_LAYER) {
+            if (locked != GL_NO_LAYER) {
                 unlock();
             } else {
                 armed = !armed;  // a second tap takes the lock back
@@ -53,8 +58,14 @@ bool process_record_gorilla_layers(uint16_t keycode, keyrecord_t *record) {
         const uint8_t layer = QK_MOMENTARY_GET_LAYER(keycode);
         if (pressed) {
             if (layer == locked) {
-                // the locked layer's key: off while held
+                // the locked layer's key: off while held, and the keymap's
+                // choice on, unless something else already turned it on
                 layer_off(layer);
+                const uint8_t held = gorilla_held_layer(layer);
+                if (held != GL_NO_LAYER && !layer_state_is(held)) {
+                    layer_on(held);
+                    shown = held;
+                }
                 taken = layer;
                 return false;
             }
@@ -70,7 +81,11 @@ bool process_record_gorilla_layers(uint16_t keycode, keyrecord_t *record) {
             return true;
         }
         if (layer == taken) {
-            taken = NO_LAYER;
+            taken = GL_NO_LAYER;
+            if (shown != GL_NO_LAYER) {
+                layer_off(shown);
+                shown = GL_NO_LAYER;
+            }
             if (layer == locked) {
                 layer_on(layer);
             }

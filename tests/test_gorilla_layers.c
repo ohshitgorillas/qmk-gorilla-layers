@@ -35,6 +35,10 @@ bool process_record_gorilla_layers_kb(uint16_t keycode, keyrecord_t *record) { r
 // The layers GL_LOCK can lock, as Engram has them
 bool is_gorilla_lockable(uint8_t layer) { return layer == LOWER || layer == RAISE; }
 
+// The layer shown while the locked layer's key is held, set by each test
+static uint8_t held_choice = GL_NO_LAYER;
+uint8_t        gorilla_held_layer(uint8_t layer) { return held_choice; }
+
 static uint16_t resolve(int key) {
     for (int layer = EXTEND; layer > BASE; layer--) {
         if (layer_state_is(layer) && keymap[layer][key] != ____) {
@@ -66,6 +70,15 @@ static void extend_b(void) { down(K_EXTEND), tap(K_B), up(K_EXTEND); }
 
 static int failures;
 
+static void check_on(const char *name, int layer, bool want) {
+    if (layer_state_is(layer) != want) {
+        printf("FAIL %s\n", name);
+        failures++;
+    } else {
+        printf("ok   %s\n", name);
+    }
+}
+
 static void check(const char *name, const char *want) {
     if (strcmp(typed, want) != 0) {
         printf("FAIL %s: typed \"%s\", want \"%s\"\n", name, typed, want);
@@ -80,8 +93,9 @@ static void reset(void) {
     if (layers & (1u << LOWER | 1u << RAISE)) {
         extend_b();  // unlock
     }
-    layers   = 0;
-    typed[0] = 0;
+    layers      = 0;
+    held_choice = GL_NO_LAYER;
+    typed[0]    = 0;
     tap(K_X);  // cancels a waiting lock
     typed[0] = 0;
 }
@@ -130,6 +144,19 @@ int main(void) {
     layer_off(LOWER);  // as TO() or layer_clear() would
     tap(K_H), tap(K_LOWER), tap(K_H);
     check("a layer turned off elsewhere is no longer locked", "hh");
+
+    reset();
+    held_choice = RAISE;
+    extend_b(), tap(K_LOWER), down(K_LOWER), tap(K_H), up(K_LOWER), tap(K_H);
+    check("holding locked Lower shows the layer the keymap picks", "<4");
+    check_on("letting go turns the picked layer off", RAISE, false);
+
+    reset();
+    held_choice = RAISE;
+    extend_b(), tap(K_LOWER);
+    layer_on(RAISE);  // as TG(RAISE) would
+    down(K_LOWER), up(K_LOWER);
+    check_on("a picked layer that was already on stays on", RAISE, true);
 
     printf(failures ? "%d failed\n" : "all passed\n", failures);
     return failures != 0;
