@@ -31,11 +31,16 @@ __attribute__((weak)) uint8_t gorilla_held_layer(uint8_t layer) {
 }
 
 static void unlock(void) {
-    if (locked != reversed) {
+    if (locked == reversed) {
+        // its key is held in reverse: the layer is already off, and stays off
+        // when the key comes up
+    } else if (held & BIT(locked)) {
+        // the key held to lock it is still down: the layer stays on until it
+        // comes up, as any MO() key's would
+        kept &= ~BIT(locked);
+    } else {
         layer_off(locked);
     }
-    // a locked layer whose key is held is already off, and stays off when the
-    // key comes up
     locked = GL_NO_LAYER;
 }
 
@@ -48,6 +53,9 @@ static void gorilla_lock(void) {
             unlock();
         }
         locked = top;
+        if (top == shown) {
+            shown = GL_NO_LAYER;  // locked now, so it stays on when the key showing it comes up
+        }
         if (held & BIT(top)) {
             kept |= BIT(top);  // the key held to reach GL_LOCK: its release must not turn the layer off
         }

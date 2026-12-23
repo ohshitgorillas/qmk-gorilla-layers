@@ -29,6 +29,8 @@ Put `GL_LOCK` on each layer you want to lock, where QMK's `QK_LLCK` would go. Wh
 - **A layer it can lock** that isn't locked yet: that layer is locked, and if another layer was locked, that one goes off. The layer key you are holding comes up without turning the layer off.
 - **The locked layer**, or **a layer it can't lock**: it unlocks.
 
+A layer whose key you are still holding from locking it stays on until you let go of that key, if it is unlocked or the lock moves away, as with any `MO()` key. A layer the keymap shows while you hold the locked layer's key, through `gorilla_held_layer()`, stays on when you lock it.
+
 While a layer is locked, its `MO()` key works in reverse: press it and the layer goes off, let go and it comes back on. Unlock with `GL_LOCK` while you hold the key, and the layer stays off when you let go.
 
 When something else turns the locked layer off, such as a `TO()` key, the lock is gone.

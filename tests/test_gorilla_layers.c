@@ -173,6 +173,20 @@ int main(void) {
 
     reset();
     held_choice = RAISE;
+    lock(K_LOWER), down(K_LOWER), tap(K_CAPS), up(K_LOWER), tap(K_H);
+    check("Caps on the picked layer locks it, and it stays on", "<");
+    check_on("and Lower stays off", LOWER, false);
+
+    reset();
+    down(K_LOWER), tap(K_CAPS), tap(K_CAPS), tap(K_H), up(K_LOWER), tap(K_H);
+    check("unlocked while the key that locked is held: on until it comes up", "4h");
+
+    reset();
+    down(K_LOWER), tap(K_CAPS), extend_b(), tap(K_H), up(K_LOWER), tap(K_H);
+    check("unlocked from another layer while the key that locked is held: the same", "4h");
+
+    reset();
+    held_choice = RAISE;
     lock(K_LOWER);
     layer_on(RAISE);  // as TG(RAISE) would
     down(K_LOWER), up(K_LOWER);
