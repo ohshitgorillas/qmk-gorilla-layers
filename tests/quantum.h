@@ -30,7 +30,7 @@ typedef struct {
 typedef uint32_t layer_state_t;
 
 extern layer_state_t layer_state;
-uint8_t              layer_switch_get_layer(keypos_t key);
+uint8_t              get_highest_layer(layer_state_t state);
 bool                 layer_state_is(uint8_t layer);
 void layer_on(uint8_t layer);
 void layer_off(uint8_t layer);

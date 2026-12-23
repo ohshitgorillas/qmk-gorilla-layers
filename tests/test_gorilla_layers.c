@@ -17,7 +17,7 @@ enum keys { K_LOWER, K_RAISE, K_EXTEND, K_CAPS, K_H, K_X, KEY_COUNT };
 
 // GL_LOCK sits on Caps on Lower and Raise, as Engram has it. Extend's Caps is
 // transparent, so Extend+Caps finds the GL_LOCK of a layer beneath. X is a
-// GL_LOCK on the base layer, which only unlocks.
+// GL_LOCK on the base layer, which every layer above reaches through.
 static const uint16_t keymap[4][KEY_COUNT] = {
     //             Lower      Raise      Extend      Caps          H     X
     [BASE]   = {MO(LOWER), MO(RAISE), MO(EXTEND), 'C',          'h',  GORILLA_LOCK},
@@ -39,8 +39,22 @@ bool process_record_gorilla_layers_kb(uint16_t keycode, keyrecord_t *record) { r
 static uint8_t held_choice = GL_NO_LAYER;
 uint8_t        gorilla_held_layer(uint8_t layer) { return held_choice; }
 
+// The layers GL_LOCK leaves out: Extend, as Engram has it, unless a test says
+// otherwise
+static layer_state_t excluded;
+bool                 is_gorilla_excluded(uint8_t layer) { return excluded >> layer & 1; }
+
+uint8_t get_highest_layer(layer_state_t state) {
+    uint8_t layer = 0;
+    while (state >>= 1) {
+        layer++;
+    }
+    return layer;
+}
+
 // The highest layer on where the key isn't transparent, as QMK's
-uint8_t layer_switch_get_layer(keypos_t key) {
+// layer_switch_get_layer()
+static uint8_t key_layer(keypos_t key) {
     for (int layer = EXTEND; layer > BASE; layer--) {
         if (layer_state_is(layer) && keymap[layer][key.col] != ____) {
             return layer;
@@ -51,7 +65,7 @@ uint8_t layer_switch_get_layer(keypos_t key) {
 
 static void event(int key, bool pressed) {
     const keypos_t pos     = {.col = key, .row = 0};
-    const uint16_t keycode = pressed ? (cache[key] = keymap[layer_switch_get_layer(pos)][key]) : cache[key];
+    const uint16_t keycode = pressed ? (cache[key] = keymap[key_layer(pos)][key]) : cache[key];
     keyrecord_t    record  = {.event = {.key = pos, .pressed = pressed}};
     if (!process_record_gorilla_layers(keycode, &record)) {
         return;
@@ -96,6 +110,7 @@ static void check(const char *name, const char *want) {
 
 // Start each test with no layer on and the module unlocked
 static void reset(void) {
+    excluded = 1u << EXTEND;
     if (layer_state & (1u << LOWER | 1u << RAISE)) {
         extend_caps();  // unlock
     }
@@ -138,8 +153,18 @@ int main(void) {
 
     reset();
     down(K_RAISE), extend_caps(), up(K_RAISE), tap(K_H);
-    check("Raise+Extend+Caps locks Raise, whose GL_LOCK it is", "<");
+    check("Raise+Extend+Caps locks Raise: GL_LOCK passes over excluded Extend", "<");
     check_on("and Extend isn't locked", EXTEND, false);
+
+    reset();
+    excluded = 0;
+    down(K_RAISE), extend_caps(), up(K_RAISE), tap(K_H);
+    check("with nothing excluded, Raise+Extend+Caps locks Extend, the highest layer", "F");
+    check_on("and Raise goes off with its key", RAISE, false);
+    excluded = 1u << EXTEND;
+    down(K_EXTEND), up(K_EXTEND);  // Extend's key, held in reverse, then let go
+    tap(K_H);
+    check("Extend stays locked through its key", "FF");
 
     reset();
     lock(K_RAISE), down(K_EXTEND), tap(K_H), up(K_EXTEND), tap(K_H);
@@ -155,11 +180,15 @@ int main(void) {
 
     reset();
     tap(K_X), tap(K_H);
-    check("GL_LOCK on the base layer locks nothing", "h");
+    check("GL_LOCK with no layer on locks nothing", "h");
+
+    reset();
+    down(K_LOWER), tap(K_X), up(K_LOWER), tap(K_H);
+    check("GL_LOCK on the base layer, reached from Lower, locks Lower", "4");
 
     reset();
     lock(K_RAISE), tap(K_X), tap(K_H);
-    check("GL_LOCK on the base layer unlocks", "h");
+    check("GL_LOCK on the base layer unlocks the locked layer", "h");
 
     reset();
     lock(K_LOWER), down(K_LOWER), tap(K_X), up(K_LOWER), tap(K_H);

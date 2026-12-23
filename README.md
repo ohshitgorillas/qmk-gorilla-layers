@@ -2,7 +2,7 @@
 
 A layer lock for QMK that works like QMK's own, with one twist: while a layer is locked, holding its key takes you back to the base layer.
 
-- **Lock:** hold a layer and tap the `GL_LOCK` on it. The layer stays on when you let go.
+- **Lock:** hold a layer and tap `GL_LOCK`. The layer stays on when you let go.
 - **Peek at the base layer:** hold the locked layer's key. The base layer is back until you let go.
 - **No idle timeout:** Gorilla Lock stays on until you unlock it.
 - **Unlock:** tap `GL_LOCK` again.
@@ -13,9 +13,9 @@ For example, say Lower has 4 under H. Hold Lower, tap `GL_LOCK` and let go: Lowe
 
 | Key | Alias | Does |
 | --- | --- | --- |
-| `GORILLA_LOCK` | `GL_LOCK` | Lock or unlock the layer it's on |
+| `GORILLA_LOCK` | `GL_LOCK` | Lock or unlock the highest active layer |
 
-Put `GL_LOCK` on each layer you want to lock. It locks the layer it's on, even when you reach it through a transparent key on a layer above. QMK's `QK_LLCK` locks the highest active layer instead.
+Like QMK's `QK_LLCK`, `GL_LOCK` locks the highest active layer, or unlocks it if it's the locked one. Put it on each layer you want to lock, or on the base layer under transparent keys.
 
 ## Specific behaviors
 
@@ -24,9 +24,21 @@ While a layer is locked:
 - If you unlock while holding that key, the layer stays off when you let go.
 - If something else turns the layer off, such as a `TO()` key, the lock ends.
 
-A `GL_LOCK` on the base layer only unlocks.
-
 `GL_LOCK` locks a layer however it was turned on, but only `MO()` keys work in reverse. A layer held with `LT()` or `TT()` turns off when you let go of its key, and the lock ends with it.
+
+## Excluding layers
+
+By default `GL_LOCK` can lock any layer. To leave some out, define `is_gorilla_excluded()` in your keymap. `GL_LOCK` passes over an excluded layer and acts on the highest active layer beneath it:
+
+```c
+#include "gorilla_layers.h"
+
+bool is_gorilla_excluded(uint8_t layer) {
+    return layer == EXTEND;
+}
+```
+
+With Extend excluded, holding Raise and Extend and tapping `GL_LOCK` locks Raise.
 
 ## Peeking at another layer
 

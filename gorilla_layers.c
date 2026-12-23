@@ -1,10 +1,10 @@
 /* Gorilla Layers: lock a layer on as QMK's Layer Lock does, and its key flips
  * it off while held.
  *
- * Hold a layer and tap the GL_LOCK on it: the layer stays on. While it is
- * locked its MO() key works the other way round: hold it and the layer goes
- * off, showing the layers beneath or the one the keymap picks, until you let
- * go. Tap GL_LOCK again to unlock.
+ * Hold a layer and tap GL_LOCK: the layer stays on. While it is locked its MO()
+ * key works the other way round: hold it and the layer goes off, showing the
+ * layers beneath or the one the keymap picks, until you let go. Tap GL_LOCK
+ * again to unlock.
  */
 
 #include "gorilla_layers.h"
@@ -18,6 +18,11 @@ static uint8_t       reversed = GL_NO_LAYER;  // a locked layer whose key is hel
 static uint8_t       shown    = GL_NO_LAYER;  // the layer turned on while that key is held
 static layer_state_t held     = 0;            // the layers whose MO() key is down
 static layer_state_t kept     = 0;            // the MO() keys whose release is this module's
+
+// Every layer can be locked unless the keymap excludes it
+__attribute__((weak)) bool is_gorilla_excluded(uint8_t layer) {
+    return false;
+}
 
 // No layer is turned on while the locked layer's key is held, unless the
 // keymap says otherwise
@@ -39,12 +44,25 @@ static void unlock(void) {
     locked = GL_NO_LAYER;
 }
 
-// GL_LOCK locks the layer it was found on, if that layer isn't the locked one
-// or the base layer, and moves the lock off any other layer. Otherwise it
-// unlocks.
-static void gorilla_lock(keypos_t key) {
-    const uint8_t layer = layer_switch_get_layer(key);
-    if ((layer_state & BIT(layer)) && layer != locked) {
+// The highest layer on that the keymap doesn't exclude, or GL_NO_LAYER
+static uint8_t highest_lockable(void) {
+    layer_state_t on = layer_state;
+    while (on) {
+        const uint8_t layer = get_highest_layer(on);
+        if (!is_gorilla_excluded(layer)) {
+            return layer;
+        }
+        on &= ~BIT(layer);
+    }
+    return GL_NO_LAYER;
+}
+
+// GL_LOCK locks the highest layer on, as QMK's Layer Lock does, passing over
+// the layers the keymap excludes, and moves the lock off any other layer. When
+// that layer is the locked one, or there is none, it unlocks.
+static void gorilla_lock(void) {
+    const uint8_t layer = highest_lockable();
+    if (layer != GL_NO_LAYER && layer != locked) {
         if (locked != GL_NO_LAYER) {
             unlock();
         }
@@ -111,7 +129,7 @@ bool process_record_gorilla_layers(uint16_t keycode, keyrecord_t *record) {
 
     if (keycode == GORILLA_LOCK) {
         if (record->event.pressed) {
-            gorilla_lock(record->event.key);
+            gorilla_lock();
         }
         return false;
     }
