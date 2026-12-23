@@ -15,7 +15,7 @@ For example, say Lower has 4 under H. Hold Lower, tap `GL_LOCK` and let go: Lowe
 | --- | --- | --- |
 | `GORILLA_LOCK` | `GL_LOCK` | Lock or unlock the layer it's on |
 
-Put `GL_LOCK` on each layer you want to lock. It locks the layer it's on, even when you reach it through a transparent key on a layer above. QMK's `QK_LLCK` locks the highest active layer instead. A `GL_LOCK` on the base layer only unlocks.
+Put `GL_LOCK` on each layer you want to lock. It locks the layer it's on, even when you reach it through a transparent key on a layer above. QMK's `QK_LLCK` locks the highest active layer instead.
 
 ## Specific behaviors
 
@@ -23,6 +23,8 @@ While a layer is locked:
 - Its `MO()` key works in reverse: press it and the layer turns off, let go and the layer comes back.
 - If you unlock while holding that key, the layer stays off when you let go.
 - If something else turns the layer off, such as a `TO()` key, the lock ends.
+
+A `GL_LOCK` on the base layer only unlocks.
 
 `GL_LOCK` locks a layer however it was turned on, but only `MO()` keys work in reverse. A layer held with `LT()` or `TT()` turns off when you let go of its key, and the lock ends with it.
 
