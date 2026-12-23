@@ -7,9 +7,7 @@ A layer lock for QMK that works like QMK's own, with one twist: while a layer is
 - **No idle timeout:** Gorilla Lock stays on until you unlock it.
 - **Unlock:** tap `GL_LOCK` again.
 
-## Example
-
-Lower has 4 on H, and `GL_LOCK` on its bottom-right key. Hold Lower, tap `GL_LOCK` and let go: Lower is locked, and H types 4. Hold Lower again and H types h. Let go, and H types 4 again.
+For example, say Lower has 4 under H. Hold Lower, tap `GL_LOCK` and let go: Lower is locked, and H types "4". Hold Lower again and H types "h". Let go, and H types "4" again.
 
 ## Keycode
 
@@ -26,10 +24,7 @@ While a layer is locked:
 - If you unlock while holding that key, the layer stays off when you let go.
 - If something else turns the layer off, such as a `TO()` key, the lock ends.
 
-Edge cases:
-- If you unlock, or lock another layer, while still holding the key you locked with, that layer stays on until you let go of the key, like any `MO()` layer.
-- If you lock the layer that `gorilla_held_layer()` is showing, it stays on when you let go of the key that showed it.
-- `GL_LOCK` locks a layer however it was turned on, but only `MO()` keys work in reverse. A layer held with `LT()` or `TT()` turns off when you let go of its key, and the lock ends with it.
+`GL_LOCK` locks a layer however it was turned on, but only `MO()` keys work in reverse. A layer held with `LT()` or `TT()` turns off when you let go of its key, and the lock ends with it.
 
 ## Peeking at another layer
 
@@ -60,7 +55,3 @@ Then list it in your keymap's `keymap.json`:
 ```
 
 List it after any module that needs to see layer keys. Gorilla Layers takes some layer key presses and releases for itself, and a module listed after it never sees them. For example, [dave-thompson/switcher](https://github.com/dave-thompson/qmk-modules) closes the app switcher on any key except its own, layer keys included, so list it first. Then, with the switcher's layer locked, tapping that layer's key closes the switcher.
-
-## Tests
-
-`make -C tests` builds the module on your computer against a small keymap and checks it, with no keyboard or QMK needed.
