@@ -1,6 +1,6 @@
 # QMK Gorilla Layers
 
-A layer lock for QMK that works like QMK's own, with one twist: while a layer is locked, holding its key takes you back to the base layer.
+A layer lock for QMK with one twist: while a layer is locked, holding its key takes you back to the base layer.
 
 - **Lock:** hold a layer and tap `GL_LOCK`. The layer stays on when you let go.
 - **Peek at the base layer:** hold the locked layer's key. The base layer is back until you let go.
