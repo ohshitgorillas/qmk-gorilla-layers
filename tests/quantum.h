@@ -21,7 +21,11 @@ typedef struct {
 
 #define GORILLA_LOCK 0x7E00
 
-bool layer_state_is(uint8_t layer);
+typedef uint32_t layer_state_t;
+
+extern layer_state_t layer_state;
+uint8_t              get_highest_layer(layer_state_t state);
+bool                 layer_state_is(uint8_t layer);
 void layer_on(uint8_t layer);
 void layer_off(uint8_t layer);
 bool process_record_gorilla_layers_kb(uint16_t keycode, keyrecord_t *record);
