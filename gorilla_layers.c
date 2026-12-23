@@ -1,10 +1,10 @@
 /* Gorilla Layers: lock a layer on as QMK's Layer Lock does, and its key flips
  * it off while held.
  *
- * Hold a layer and tap GL_LOCK: the layer stays on. While it is locked its MO()
- * key works the other way round: hold it and the layer goes off, showing the
- * layers beneath or the one the keymap picks, until you let go. Tap GL_LOCK
- * again to unlock.
+ * Hold a layer and tap the GL_LOCK on it: the layer stays on. While it is
+ * locked its MO() key works the other way round: hold it and the layer goes
+ * off, showing the layers beneath or the one the keymap picks, until you let
+ * go. Tap GL_LOCK again to unlock.
  */
 
 #include "gorilla_layers.h"
@@ -18,11 +18,6 @@ static uint8_t       reversed = GL_NO_LAYER;  // a locked layer whose key is hel
 static uint8_t       shown    = GL_NO_LAYER;  // the layer turned on while that key is held
 static layer_state_t held     = 0;            // the layers whose MO() key is down
 static layer_state_t kept     = 0;            // the MO() keys whose release is this module's
-
-// Every layer can be locked unless the keymap says otherwise
-__attribute__((weak)) bool is_gorilla_lockable(uint8_t layer) {
-    return true;
-}
 
 // No layer is turned on while the locked layer's key is held, unless the
 // keymap says otherwise
@@ -44,20 +39,21 @@ static void unlock(void) {
     locked = GL_NO_LAYER;
 }
 
-// GL_LOCK locks the highest layer on, if the keymap lets it and it isn't the
-// locked one, and moves the lock off any other layer. Otherwise it unlocks.
-static void gorilla_lock(void) {
-    const uint8_t top = get_highest_layer(layer_state);
-    if ((layer_state & BIT(top)) && top != locked && is_gorilla_lockable(top)) {
+// GL_LOCK locks the layer it was found on, if that layer isn't the locked one
+// or the base layer, and moves the lock off any other layer. Otherwise it
+// unlocks.
+static void gorilla_lock(keypos_t key) {
+    const uint8_t layer = layer_switch_get_layer(key);
+    if ((layer_state & BIT(layer)) && layer != locked) {
         if (locked != GL_NO_LAYER) {
             unlock();
         }
-        locked = top;
-        if (top == shown) {
+        locked = layer;
+        if (layer == shown) {
             shown = GL_NO_LAYER;  // locked now, so it stays on when the key showing it comes up
         }
-        if (held & BIT(top)) {
-            kept |= BIT(top);  // the key held to reach GL_LOCK: its release must not turn the layer off
+        if (held & BIT(layer)) {
+            kept |= BIT(layer);  // the key held to reach GL_LOCK: its release must not turn the layer off
         }
     } else if (locked != GL_NO_LAYER) {
         unlock();
@@ -115,7 +111,7 @@ bool process_record_gorilla_layers(uint16_t keycode, keyrecord_t *record) {
 
     if (keycode == GORILLA_LOCK) {
         if (record->event.pressed) {
-            gorilla_lock();
+            gorilla_lock(record->event.key);
         }
         return false;
     }

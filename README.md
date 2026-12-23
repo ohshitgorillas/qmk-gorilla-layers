@@ -2,7 +2,7 @@
 
 A layer lock for QMK that works like QMK's own, with one twist: while a layer is locked, holding its key takes you back to the base layer.
 
-- **Lock:** hold a layer and tap `GL_LOCK`. The layer stays on when you let go.
+- **Lock:** hold a layer and tap the `GL_LOCK` on it. The layer stays on when you let go.
 - **Peek at the base layer:** hold the locked layer's key. The base layer is back until you let go.
 - **No idle timeout:** Gorilla Lock stays on until you unlock it.
 - **Unlock:** tap `GL_LOCK` again.
@@ -15,7 +15,9 @@ Lower has 4 on H, and `GL_LOCK` on its bottom-right key. Hold Lower, tap `GL_LOC
 
 | Key | Alias | Does |
 | --- | --- | --- |
-| `GORILLA_LOCK` | `GL_LOCK` | Lock or unlock the highest active layer |
+| `GORILLA_LOCK` | `GL_LOCK` | Lock or unlock the layer it's on |
+
+Put `GL_LOCK` on each layer you want to lock. It locks the layer it's on, even when you reach it through a transparent key on a layer above. QMK's `QK_LLCK` locks the highest active layer instead. A `GL_LOCK` on the base layer only unlocks.
 
 ## Specific behaviors
 
@@ -29,21 +31,13 @@ Edge cases:
 - If you lock the layer that `gorilla_held_layer()` is showing, it stays on when you let go of the key that showed it.
 - `GL_LOCK` locks a layer however it was turned on, but only `MO()` keys work in reverse. A layer held with `LT()` or `TT()` turns off when you let go of its key, and the lock ends with it.
 
-## Choosing the layers
-
-`GL_LOCK` can lock any layer. To choose, define `is_gorilla_lockable()` in your keymap:
-
-```c
-#include "gorilla_layers.h"
-
-bool is_gorilla_lockable(uint8_t layer) {
-    return layer == LOWER || layer == RAISE;
-}
-```
+## Peeking at another layer
 
 To show a layer of your choice while the locked layer's key is held, define `gorilla_held_layer()`. It gets the locked layer and returns the layer to show, or `GL_NO_LAYER` for the default:
 
 ```c
+#include "gorilla_layers.h"
+
 uint8_t gorilla_held_layer(uint8_t layer) {
     return layer == LOWER ? RAISE : GL_NO_LAYER;
 }
