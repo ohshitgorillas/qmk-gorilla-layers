@@ -1,41 +1,49 @@
 # QMK Gorilla Layers
 
-Lock a layer on in QMK, as QMK's own Layer Lock does, and its key flips back to the base layer, or a layer you pick, while you hold it.
+A layer lock for QMK that works like QMK's own Layer Lock, with one twist: while a layer is locked, holding its key takes you back to the base layer.
 
-- **Hold a layer and tap `GL_LOCK`**, and the layer stays on when you let go.
-- **Hold the locked layer's key** and the layer goes off until you let go, showing the base layer, or a layer you pick, for as long as you hold it.
-- **Tap `GL_LOCK` again** to unlock.
+- **Lock:** hold a layer and tap `GL_LOCK`. The layer stays on when you let go.
+- **Peek at the base layer:** hold the locked layer's key. The base layer is back until you let go.
+- **Unlock:** tap `GL_LOCK` again.
 
-Say Lower has the number row on your home row, with 4 on H, and `GL_LOCK` on its bottom-right key. Hold Lower and tap that key, and H types 4 until you unlock. Hold Lower while Lower is locked, and H types h. So Lower+`GL_LOCK`, H, Lower+H types `4h`.
+## Example
 
-## Differences from QMK's Layer Lock
+Lower has 4 on H, and `GL_LOCK` on its bottom-right key. Hold Lower, tap `GL_LOCK` and let go: Lower is locked, and H types 4. Hold Lower again and H types h. Let go, and H types 4 again.
 
-QMK's own [Layer Lock](https://docs.qmk.fm/features/layer_lock) (`QK_LLCK`) locks the layer you are holding when you tap it, as `GL_LOCK` does, and tapping the layer's key unlocks it.
+## How it differs from QMK's Layer Lock
 
-- **The layer key is reversed, not a way out.** Holding a locked layer's key gives you the base layer back for a moment; only `GL_LOCK` unlocks.
-- **One layer is locked at a time.** Locking another moves the lock to it.
-- **No idle timeout.** QMK's can unlock after a time with no typing (`LAYER_LOCK_IDLE_TIMEOUT`); a Gorilla lock stays on until you unlock it.
+`GL_LOCK` locks a layer the same way as QMK's [Layer Lock](https://docs.qmk.fm/features/layer_lock) key, `QK_LLCK`. The differences:
+
+- **The layer key doesn't unlock.** With `QK_LLCK`, tapping a locked layer's key unlocks it. With `GL_LOCK`, holding that key gives you the base layer until you let go. Only `GL_LOCK` unlocks.
+- **One lock at a time.** Locking a second layer unlocks the first.
+- **No idle timeout.** QMK can unlock after a set time with no typing (`LAYER_LOCK_IDLE_TIMEOUT`). A Gorilla lock stays on until you unlock it.
 
 ## Keycodes
 
 | Key | Alias | Does |
 | --- | --- | --- |
-| `GORILLA_LOCK` | `GL_LOCK` | Locks the layer you are holding, or unlocks |
+| `GORILLA_LOCK` | `GL_LOCK` | Locks the highest active layer, or unlocks |
 
-## Locking
+## How `GL_LOCK` decides
 
-Put `GL_LOCK` on each layer you want to lock, where QMK's `QK_LLCK` would go. When you tap it, it looks at the highest layer on:
+Put `GL_LOCK` on each layer you want to lock, where you would put `QK_LLCK`. When you tap it, it checks the highest active layer:
 
-- **A layer it can lock** that isn't locked yet: that layer is locked, and if another layer was locked, that one goes off. The layer key you are holding comes up without turning the layer off.
-- **The locked layer**, or **a layer it can't lock**: it unlocks.
+- If the keymap lets that layer be locked and it isn't locked yet, `GL_LOCK` locks it, and any other locked layer turns off.
+- Otherwise, `GL_LOCK` unlocks.
 
-A layer whose key you are still holding from locking it stays on until you let go of that key, if it is unlocked or the lock moves away, as with any `MO()` key. A layer the keymap shows while you hold the locked layer's key, through `gorilla_held_layer()`, stays on when you lock it.
+Letting go of the layer key you held to reach `GL_LOCK` doesn't turn the layer off.
 
-While a layer is locked, its `MO()` key works in reverse: press it and the layer goes off, let go and it comes back on. Unlock with `GL_LOCK` while you hold the key, and the layer stays off when you let go.
+## While a layer is locked
 
-When something else turns the locked layer off, such as a `TO()` key, the lock is gone.
+- Its `MO()` key works in reverse: press it and the layer turns off, let go and the layer comes back.
+- If you unlock while holding that key, the layer stays off when you let go.
+- If something else turns the layer off, such as a `TO()` key, the lock ends.
 
-`GL_LOCK` locks a layer however it was turned on, but only an `MO()` key works in reverse, and only the release of an `MO()` key is kept from turning the layer off. A layer held with `LT()` or `TT()` goes off when you let go of its key, and the lock with it.
+## Edge cases
+
+- If you unlock, or lock another layer, while still holding the key you locked with, that layer stays on until you let go of the key, like any `MO()` layer.
+- If you lock the layer that `gorilla_held_layer()` is showing, it stays on when you let go of the key that showed it.
+- `GL_LOCK` locks a layer however it was turned on, but only `MO()` keys work in reverse. A layer held with `LT()` or `TT()` turns off when you let go of its key, and the lock ends with it.
 
 ## Choosing the layers
 
@@ -73,7 +81,7 @@ Then list it in your keymap's `keymap.json`:
 }
 ```
 
-List it after any module that needs to see layer keys, because a module listed after it doesn't see the layer key presses and releases it takes. For example, [dave-thompson/switcher](https://github.com/dave-thompson/qmk-modules) closes the app switcher on any key but its own, layer keys included, so it goes before this one. With the layer that holds the switcher locked, a tap of that layer's key then closes it.
+List it after any module that needs to see layer keys. Gorilla Layers takes some layer key presses and releases for itself, and a module listed after it never sees them. For example, [dave-thompson/switcher](https://github.com/dave-thompson/qmk-modules) closes the app switcher on any key except its own, layer keys included, so list it first. Then, with the switcher's layer locked, tapping that layer's key closes the switcher.
 
 ## Tests
 
