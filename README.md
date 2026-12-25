@@ -7,7 +7,7 @@ A layer lock for QMK with one twist: while a layer is locked, holding its key ta
 - **No idle timeout:** Gorilla Lock stays on until you unlock it.
 - **Unlock:** tap `GL_LOCK` again.
 
-For example, say Lower has 4 under H. Hold Lower, tap `GL_LOCK` and let go: Lower is locked, and H types "4". Hold Lower again and H types "h". Let go, and H types "4" again.
+For example, say Figs has 4 under H. Hold Figs, tap `GL_LOCK` and let go: Figs is locked, and H types "4". Hold Figs again and H types "h". Let go, and H types "4" again.
 
 ## Keycode
 
@@ -34,11 +34,11 @@ By default `GL_LOCK` can lock any layer. To leave some out, define `is_gorilla_e
 #include "gorilla_layers.h"
 
 bool is_gorilla_excluded(uint8_t layer) {
-    return layer == EXTEND;
+    return layer == FUNC;
 }
 ```
 
-With Extend excluded, holding Raise and Extend and tapping `GL_LOCK` locks Raise.
+With Func excluded, holding Edit and Func and tapping `GL_LOCK` locks Edit.
 
 ## Peeking at another layer
 
@@ -48,7 +48,7 @@ To show a layer of your choice while the locked layer's key is held, define `gor
 #include "gorilla_layers.h"
 
 uint8_t gorilla_held_layer(uint8_t layer) {
-    return layer == LOWER ? RAISE : GL_NO_LAYER;
+    return layer == FIGS ? EDIT : GL_NO_LAYER;
 }
 ```
 
